@@ -13,17 +13,14 @@ export function validateEnvironment() {
     // Variáveis obrigatórias
     const required = [
         "DB_HOST",
-        "DB_PORT",
         "DB_USER",
         "DB_PASSWORD",
         "DB_NAME",
         "BASE_URL",
-        "ASAAS_ENV",
         "TURNSTILE_SECRET",
         "SMTP_HOST",
         "SMTP_USER",
         "SMTP_PASS",
-        "SESSION_SECRET",
         "RSVP_TOKEN_SECRET",
         "ENCRYPTION_KEY",
     ];
@@ -46,7 +43,6 @@ export function validateEnvironment() {
     }
     // Validar força dos secrets (mínimo 64 caracteres e sem placeholders)
     const secrets = [
-        "SESSION_SECRET",
         "RSVP_TOKEN_SECRET",
     ];
     for (const secret of secrets) {

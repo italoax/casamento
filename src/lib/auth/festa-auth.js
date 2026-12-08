@@ -16,7 +16,7 @@ import { env } from "../env";
 const FESTA_COOKIE = "festa_auth";
 const VALIDADE_HORAS = 24;
 function secret() {
-    return env("RSVP_TOKEN_SECRET", "") || env("SESSION_SECRET", "") || "festa-fallback-secret";
+    return env("RSVP_TOKEN_SECRET", "") || "festa-fallback-secret";
 }
 function b64url(input) {
     return Buffer.from(input).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
