@@ -9,7 +9,6 @@ dist/
 *.zip
 .deploy-smoke/
 npm-debug.log*
-server.log
 *.log
 tsconfig.tsbuildinfo
 .DS_Store

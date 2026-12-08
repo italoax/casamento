@@ -7,7 +7,7 @@ if (!existsSync(path.join(standalone, "server.js"))) {
     throw new Error("Build incompleto: .next/standalone/server.js não foi gerado.");
 }
 
-// A Hostinger inicia este arquivo gerado, não o server.js da raiz.
+// A Hostinger inicia este arquivo gerado (Entry file: none + saída standalone).
 // Configura os pools antes que o Next abra arquivos e carregue libs nativas.
 const bootstrap = 'require("./scripts/runtime-resources.cjs");\n';
 const serverPath = path.join(standalone, "server.js");
