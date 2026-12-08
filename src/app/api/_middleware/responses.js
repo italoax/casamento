@@ -29,12 +29,3 @@ export function validacaoErro(erros, options) {
         headers: options?.headers,
     });
 }
-export function proibido() {
-    return NextResponse.json({
-        sucesso: false,
-        erro: "Acesso proibido",
-        code: "FORBIDDEN",
-    }, {
-        status: 403,
-    });
-}

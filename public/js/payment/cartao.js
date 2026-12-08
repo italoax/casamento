@@ -456,45 +456,6 @@ function atualizarTotalCartaoModal(baseTotal, parcelas) {
   })}`;
 }
 
-function atualizarParcelasMp(total, parcelasSelect, installments) {
-  if (!parcelasSelect) return;
-  if (!Array.isArray(installments) || installments.length === 0) {
-    parcelasSelect.innerHTML = `<option value="1">1x</option>`;
-    atualizarStatusParcelas("Parcelas indisponíveis no momento.");
-    return;
-  }
-  parcelasSelect.innerHTML = "";
-  const maxParcelas = Math.min(siteConfig.cartao.maxParcelas || 1, 6);
-  const lista = installments.filter(item => {
-    const n = parseInt(item.installments, 10);
-    return Number.isFinite(n) && n >= 1 && n <= maxParcelas;
-  });
-  if (!lista.length) {
-    parcelasSelect.innerHTML = `<option value="1">1x</option>`;
-    atualizarStatusParcelas("Parcelas indisponíveis no momento.");
-    return;
-  }
-  lista.forEach(item => {
-    const n = Number(item.installments) || 1;
-    const totalAmount = Number(item.total_amount) || arredondarMoeda(Number(item.installment_amount || 0) * n);
-    const texto = item.recommended_message || `${n}x de R$ ${Number(item.installment_amount || 0).toLocaleString("pt-BR", {
-      minimumFractionDigits: 2
-    })}`;
-    const optionEl = document.createElement("option");
-    optionEl.value = String(n);
-    optionEl.textContent = texto;
-    if (Number.isFinite(totalAmount) && totalAmount > 0) {
-      optionEl.dataset.total = totalAmount.toFixed(2);
-    }
-    parcelasSelect.appendChild(optionEl);
-  });
-  normalizarParcelasSelect(parcelasSelect);
-  cartaoFormData.parcelas = parcelasSelect.value || "1";
-  atualizarStatusParcelas("");
-  atualizarTotalCartaoModal(total, parseInt(cartaoFormData.parcelas, 10) || 1);
-  const statusEl = document.getElementById("cartao-parcelas-status");
-  if (statusEl) statusEl.textContent = "Parcelas disponíveis para este pagamento.";
-}
 
 function atualizarStatusParcelas(mensagem = "") {
   const el = document.getElementById("erro-cartao-parcelas");
@@ -1001,4 +962,4 @@ window.mostrarFormularioCartaoDetalhes = mostrarFormularioCartaoDetalhes;
 
 window.iniciarPagamentoCartao = iniciarPagamentoCartao;
 
-export { cartaoFormData, limparCartaoFormulario, mostrarFormularioCartaoPessoal, mostrarFormularioCartao, mostrarFormularioCartaoDetalhes, calcularTotalComJuros, obterTotalParcelasSelecionadas, sanitizarTextoParcela, normalizarParcelasSelect, preencherParcelasSimuladas, limitarParcelasSelect, atualizarTotalCartaoModal, atualizarParcelasMp, atualizarStatusParcelas, validarFormularioCartaoPessoal, validarFormularioCartao, detectarBandeiraPorBin, nomeBandeiraCartao, enviarPagamentoCartao, iniciarPagamentoCartao, fecharModalCartaoDados, pararMonitoramentoStatusCartao, iniciarMonitoramentoStatusCartao, exibirModalProcessandoCartao, atualizarModalProcessandoCartao, traduzirErroMpCartao, mapEfiStatus };
+export { cartaoFormData, limparCartaoFormulario, mostrarFormularioCartaoPessoal, mostrarFormularioCartao, mostrarFormularioCartaoDetalhes, calcularTotalComJuros, obterTotalParcelasSelecionadas, sanitizarTextoParcela, normalizarParcelasSelect, preencherParcelasSimuladas, limitarParcelasSelect, atualizarTotalCartaoModal, atualizarStatusParcelas, validarFormularioCartaoPessoal, validarFormularioCartao, detectarBandeiraPorBin, nomeBandeiraCartao, enviarPagamentoCartao, iniciarPagamentoCartao, fecharModalCartaoDados, pararMonitoramentoStatusCartao, iniciarMonitoramentoStatusCartao, exibirModalProcessandoCartao, atualizarModalProcessandoCartao, traduzirErroMpCartao, mapEfiStatus };

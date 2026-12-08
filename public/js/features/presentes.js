@@ -597,12 +597,9 @@ function obterPresenteAtualPorId(id) {
   return todosPresentes.find(p => String(p.id) === alvo) || null;
 }
 
-function obterListaAtual() {
-  return [ ...listaAtual ];
-}
 
 function obterQuantidadeVisivelPresentes() {
   return quantidadeVisivel;
 }
 
-export { todosPresentes, listaAtual, obterQuantidadeInicialPresentes, gerarAssinaturaPresentes, normalizarPresenteBruto, presenteUsaCotas, obterResumoEstoquePresente, obterPrecoUnitarioPresente, atualizarDisponibilidadePresentesAposPagamento, sincronizarCarrinhoComPresentes, mostrarCarregandoPresentes, mostrarErroPresentes, configurarControlesPresentes, aplicarOrdenacao, iniciarAtualizacaoAutomaticaPresentes, ajustarLayoutFinalPresentes, carregarPresentes, renderizarPresentes, mostrarListaPresentes, obterTodosPresentes, obterPresenteAtualPorId, obterListaAtual, obterQuantidadeVisivelPresentes };
+export { todosPresentes, listaAtual, obterQuantidadeInicialPresentes, gerarAssinaturaPresentes, normalizarPresenteBruto, presenteUsaCotas, obterResumoEstoquePresente, obterPrecoUnitarioPresente, atualizarDisponibilidadePresentesAposPagamento, sincronizarCarrinhoComPresentes, mostrarCarregandoPresentes, mostrarErroPresentes, configurarControlesPresentes, aplicarOrdenacao, iniciarAtualizacaoAutomaticaPresentes, ajustarLayoutFinalPresentes, carregarPresentes, renderizarPresentes, mostrarListaPresentes, obterTodosPresentes, obterPresenteAtualPorId, obterQuantidadeVisivelPresentes };

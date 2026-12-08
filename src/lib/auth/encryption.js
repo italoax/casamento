@@ -122,10 +122,3 @@ export function encryptPhone(phone) {
 export function decryptPhone(encrypted) {
     return decryptData(encrypted);
 }
-/**
- * Gera ENCRYPTION_KEY para uso em produção
- * Use: node -e "require('./lib/encryption').generateEncryptionKey()"
- */
-export function generateEncryptionKey() {
-    return crypto.randomBytes(32).toString('hex');
-}
