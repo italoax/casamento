@@ -13,7 +13,6 @@
     "node": ">=20.9"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.104.2",
     "@next/swc-wasm-nodejs": "16.5.1",
     "bcryptjs": "^3.0.3",
     "jose": "^6.2.3",

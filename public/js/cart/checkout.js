@@ -371,30 +371,6 @@ function gerarMensagemTemplateLocal() {
   return mensagemEscolhida;
 }
 
-// Busca a mensagem gerada por IA real (Claude) no backend; cai no template local
-// se a API falhar ou não estiver configurada.
-async function obterMensagemIA() {
-  // IA desligada no config: usa o gerador local direto (sem rede, sem espera).
-  if (siteConfig?.checkout?.iaMensagens !== true) {
-    return gerarMensagemTemplateLocal();
-  }
-  const nomeConvidado = (document.getElementById("nome-checkout")?.value || "").trim();
-  try {
-    const resp = await fetch("/api/mensagem-ia", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nome: nomeConvidado })
-    });
-    if (resp.ok) {
-      const json = await resp.json().catch(() => null);
-      if (json && json.sucesso && typeof json.mensagem === "string" && json.mensagem.trim()) {
-        return json.mensagem.trim().slice(0, 400);
-      }
-    }
-  } catch (e) {}
-  return gerarMensagemTemplateLocal();
-}
-
 function gerarMensagemIA() {
   const btn = document.querySelector(".btn-ia");
   const textarea = document.getElementById("mensagem-checkout");
@@ -409,7 +385,7 @@ function gerarMensagemIA() {
   textarea.style.opacity = "0.5";
   const TEMPO_MINIMO = 800;
   const esperaMinima = new Promise(resolve => setTimeout(resolve, TEMPO_MINIMO));
-  Promise.all([obterMensagemIA(), esperaMinima]).then(([mensagem]) => {
+  Promise.all([gerarMensagemTemplateLocal(), esperaMinima]).then(([mensagem]) => {
     sessionStorage.setItem("checkout.mensagem_ia.ultima", mensagem);
     textarea.value = mensagem;
     window.atualizarContador(textarea);

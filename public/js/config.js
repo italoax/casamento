@@ -179,10 +179,6 @@ window.siteConfig = {
     mensagemPlaceholder: "Escreva sua mensagem",
     botaoIA: "Gerar mensagem com IA",
     mensagemGerando: "Gerando...",
-    // IA real (Claude) no botão "Gerar mensagem". Deixe false para usar apenas
-    // os modelos locais (grátis). Só ative (true) se ANTHROPIC_API_KEY estiver
-    // configurada no servidor.
-    iaMensagens: false,
     cartaoInstrucao: "Escolha um cartão para acompanhar seu presente:",
     cartaoPadraoTag: "Padrão",
     cartaoPadraoTexto: "Cartão simples",
