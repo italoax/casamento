@@ -125,6 +125,11 @@ const nextConfig = {
                 headers: securityHeaders,
             },
             {
+                // Aponta agentes de IA para o resumo do site (RFC 8288)
+                source: "/",
+                headers: [{ key: "Link", value: '</llms.txt>; rel="describedby"; type="text/plain"' }],
+            },
+            {
                 // Revalida midia e fontes para detectar arquivos substituidos
                 // mesmo quando o nome continua igual.
                 source: "/:path*.(mp4|webm|webp|png|jpg|jpeg|gif|svg|ico|woff|woff2|ttf|otf|avif)",

@@ -1,4 +1,6 @@
+import { env } from "@/lib/env";
 export function Footer() {
+    const contato = env("LEGAL_CONTATO_EMAIL", "suporte@emanuelleitalo.com");
     return (<>
     <footer className="rodape-principal secao-aparecer">
     <div className="container rodape-container">
@@ -10,6 +12,7 @@ export function Footer() {
     <div id="rodape-nav" className="nav-rodape">
     <a href="/termos-de-uso">Termos de uso</a>
     <a href="/politica-de-privacidade">Pol&iacute;tica de privacidade</a>
+    <a href={`mailto:${contato}`}>Contato</a>
     </div>
     </div>
     </div>

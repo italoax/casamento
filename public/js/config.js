@@ -469,6 +469,9 @@ window.siteConfig = {
     }, {
       label: "Política de privacidade",
       href: "/politica-de-privacidade"
+    }, {
+      label: "Contato",
+      href: "mailto:suporte@emanuelleitalo.com"
     } ]
   }
   // Descomente para ativar cache busting de assets

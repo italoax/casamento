@@ -1,0 +1,16 @@
+# Emanuelle & Ítalo
+
+> Site do casamento de Emanuelle e Ítalo. Os convidados confirmam presença, escolhem presentes da lista (pagamento por Pix ou cartão via Asaas) e deixam recados para os noivos.
+
+Site pessoal, sem fins comerciais. A confirmação de presença usa um link individual enviado a cada convidado.
+
+## Páginas
+
+- [Início](https://emanuelleitalo.com/): história do casal, data e local da cerimônia, lista de presentes, confirmação de presença e recados
+- [Padrinhos](https://emanuelleitalo.com/padrinhos): manual dos padrinhos e madrinhas
+
+## Informações legais
+
+- [Termos de uso](https://emanuelleitalo.com/termos-de-uso)
+- [Política de privacidade](https://emanuelleitalo.com/politica-de-privacidade)
+- Contato: suporte@emanuelleitalo.com

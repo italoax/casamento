@@ -583,6 +583,14 @@ p.intro-secao {
   margin: 0 auto;
   padding: clamp(2rem, 5vw, 4rem) clamp(1.25rem, 4vw, 3rem);
 }
+/* Rodapé discreto: só páginas legais e contato. */
+.agradecimento-rodape {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem 1.6rem;
+  padding: 0 1.25rem 2.5rem; font-size: 0.78rem; letter-spacing: 0.06em;
+}
+.agradecimento-rodape a { color: #947744; text-decoration: none; }
+.agradecimento-rodape a:hover,
+.agradecimento-rodape a:focus-visible { text-decoration: underline; }
 /* Galeria do álbum público, com miniaturas e visualização ampliada. */
 .agradecimento-album { width: 100%; min-width: 0; }
 .agradecimento-album-rotulo,
