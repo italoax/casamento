@@ -6,19 +6,20 @@
     "dev": "next dev --webpack",
     "dev:https": "next dev --webpack --experimental-https",
     "build": "next build --webpack && node scripts/prepare-standalone.mjs",
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --experimental-vm-modules --test scripts/*.test.mjs"
   },
   "engines": {
-    "node": ">=20 <23"
+    "node": ">=20.9"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.104.2",
-    "@next/swc-wasm-nodejs": "16.4.1",
+    "@next/swc-wasm-nodejs": "16.5.1",
     "bcryptjs": "^3.0.3",
     "jose": "^6.2.3",
     "mysql2": "^3.23.1",
-    "next": "16.4.1",
-    "nodemailer": "^10.0.16",
+    "next": "16.5.1",
+    "nodemailer": "^10.6.4",
     "otplib": "^13.4.0",
     "qrcode": "^1.5.4",
     "react": "19.2.7",
