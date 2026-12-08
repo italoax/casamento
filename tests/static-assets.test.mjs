@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { prepararAssets } from "./static-assets.mjs";
+import { prepararAssets } from "../scripts/static-assets.mjs";
 
 function fixture(t) {
     const root = mkdtempSync(path.join(tmpdir(), "casamento-assets-test-"));

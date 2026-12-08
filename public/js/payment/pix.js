@@ -18,7 +18,6 @@ import { carrinho, limparCarrinhoPersistido } from "../cart/cart.js";
 
 import { checkoutState, calcularTotalFinal, validarValorMinimoPagamento, limparCheckoutPersistido } from "../cart/checkout.js";
 
-import { registrarLogPagamentoCliente } from "./logging.js";
 
 const siteConfig = window.siteConfig;
 
@@ -338,7 +337,6 @@ function iniciarPagamentoPix(callbacks = {}) {
     } else {
       window.mostrarFeedbackCheckout(msg);
     }
-    registrarLogPagamentoCliente("pix", "erro", msg);
   }).finally(() => {
     if (btnConcluir) {
       btnConcluir.disabled = false;
@@ -544,7 +542,6 @@ function iniciarMonitoramentoStatusPix(overlay, statusToken) {
         const tempoEl = overlay.querySelector("#pix-tempo-restante");
         if (tempoEl) tempoEl.textContent = "Expirado";
         definirFeedback("Pix expirado. Gere um novo Pix para pagar.");
-        registrarLogPagamentoCliente("pix", "expirado", "Pix expirado sem pagamento.");
         return false;
       }
     } catch (err) {

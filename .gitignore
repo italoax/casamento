@@ -23,8 +23,5 @@ certificates
 lista_convidados*.csv
 *.csv
 
-# Listas de convidados por pessoa (dados pessoais, LGPD) — nunca versionar
-scripts/listas/*.txt
-
 # Configuração local do VS Code — não versionar
 .vscode/

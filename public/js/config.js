@@ -1,7 +1,4 @@
 window.siteConfig = {
-  // Token para logging de eventos (deixe vazio para desabilitar)
-  apiLogToken: "",
-  
   meta: {
     title: "Emanuelle & Ítalo | Casamento",
     description: "Confirme sua presença e veja a lista de presentes para o casamento de Emanuelle e Ítalo.",

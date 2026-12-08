@@ -50,19 +50,6 @@ export async function idsJaEnviados() {
     const rows = await queryRows(`SELECT DISTINCT convidado_id FROM whatsapp_envios WHERE sucesso = 1 AND convidado_id IS NOT NULL`);
     return rows.map((r) => r.convidado_id);
 }
-/** True se este convidado já recebeu mensagem com SUCESSO (bloqueio anti-duplicado). */
-export async function jaEnviouConvidado(convidadoId) {
-    if (!convidadoId)
-        return false;
-    try {
-        await ensureTabela();
-        const rows = await queryRows(`SELECT 1 AS n FROM whatsapp_envios WHERE sucesso = 1 AND convidado_id = ? LIMIT 1`, [convidadoId]);
-        return rows.length > 0;
-    }
-    catch {
-        return false; // em caso de erro, não bloqueia o envio
-    }
-}
 /** Apaga todo o histórico de envios. */
 export async function limparEnvios() {
     await ensureTabela();

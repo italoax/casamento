@@ -1,14 +1,3 @@
-export function formatMoney(value) {
-    return Number(value || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-}
-export function formatDate(value) {
-    if (!value)
-        return "-";
-    const date = value instanceof Date ? value : new Date(String(value));
-    if (Number.isNaN(date.getTime()))
-        return "-";
-    return date.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" });
-}
 export function digits(value) {
     return String(value || "").replace(/\D+/g, "");
 }
@@ -40,42 +29,6 @@ export function formatCpf(value) {
     if (d.length !== 11)
         return String(value || "-");
     return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}`;
-}
-export function formatCep(value) {
-    const d = digits(value);
-    if (d.length !== 8)
-        return String(value || "-");
-    return `${d.slice(0, 5)}-${d.slice(5)}`;
-}
-export function formatPaymentMethod(method) {
-    const m = String(method || "").trim().toLowerCase();
-    if (!m)
-        return "-";
-    if (m === "pix" || m === "bank_transfer")
-        return "PIX";
-    if (m === "cartao")
-        return "Cartão";
-    if (m === "credit_card")
-        return "Cartão de crédito";
-    if (m === "debit_card")
-        return "Cartão de débito";
-    return m.toUpperCase();
-}
-export function statusConvidadoLabel(status) {
-    const s = String(status || "pendente").toLowerCase();
-    if (s === "confirmado")
-        return "Confirmado";
-    if (s === "recusado")
-        return "Não irei";
-    return "Pendente";
-}
-export function statusBadgeClass(status) {
-    const s = String(status || "pendente").toLowerCase();
-    if (["confirmado", "approved", "paid", "received", "confirmed", "received_in_cash", "1", "sucesso"].includes(s))
-        return "confirmado";
-    if (["recusado", "rejected", "refused", "failed", "overdue", "cancelled", "canceled", "0", "erro", "expirado"].includes(s))
-        return "recusado";
-    return "pendente";
 }
 export function labelStatus(status) {
     const s = String(status || "pendente").toLowerCase();
@@ -122,29 +75,4 @@ export function contarIdades(lista) {
             total.adulto++;
     }
     return total;
-}
-export function normalizarImagemPresente(imagem, thumb) {
-    const value = String(thumb || imagem || "").trim();
-    if (!value)
-        return "";
-    if (/^(https?:)?\/\//i.test(value))
-        return value;
-    if (value.startsWith("/"))
-        return value;
-    if (value.startsWith("img/presentes/"))
-        return `/${value}`;
-    return `/img/presentes/${value}`;
-}
-export function precoUnitarioPresente(p) {
-    const preco = Number(p.preco || 0);
-    const qtdRaw = p.quantidade_disponivel;
-    const qtd = qtdRaw === null || qtdRaw === undefined || qtdRaw === "" ? null : Math.max(0, Number(qtdRaw));
-    const modo = String(p.modo_exibicao || "");
-    const usaCotas = modo === "cotas" || (modo === "" && qtd !== null && qtd > 1);
-    if (!usaCotas || !qtd)
-        return preco;
-    const totalRef = Number(p.preco_total_referencia || 0);
-    if (totalRef > 0)
-        return Math.round((totalRef / qtd) * 100) / 100;
-    return preco;
 }

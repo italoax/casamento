@@ -9,11 +9,11 @@ import { fileURLToPath } from "node:url";
 test("standalone carrega os limites antes do servidor e a preparação pode ser repetida", () => {
     const root = mkdtempSync(path.join(os.tmpdir(), "casamento-runtime-"));
     for (const dir of [".next/standalone", ".next/static", "public", "scripts"]) mkdirSync(path.join(root, dir), { recursive: true });
-    cpSync(new URL("runtime-resources.cjs", import.meta.url), path.join(root, "scripts/runtime-resources.cjs"));
+    cpSync(new URL("../scripts/runtime-resources.cjs", import.meta.url), path.join(root, "scripts/runtime-resources.cjs"));
     const entry = path.join(root, ".next/standalone/server.js");
     writeFileSync(entry, 'console.log(JSON.stringify({ uv: process.env.UV_THREADPOOL_SIZE, rayon: process.env.RAYON_NUM_THREADS, vips: process.env.VIPS_CONCURRENCY }));');
     for (let i = 0; i < 2; i++) {
-        const result = spawnSync(process.execPath, [fileURLToPath(new URL("prepare-standalone.mjs", import.meta.url))], { cwd: root, encoding: "utf8", timeout: 10000, windowsHide: true });
+        const result = spawnSync(process.execPath, [fileURLToPath(new URL("../scripts/prepare-standalone.mjs", import.meta.url))], { cwd: root, encoding: "utf8", timeout: 10000, windowsHide: true });
         assert.equal(result.status, 0, result.stderr);
     }
     assert.equal(readFileSync(entry, "utf8").match(/runtime-resources\.cjs/g).length, 1);

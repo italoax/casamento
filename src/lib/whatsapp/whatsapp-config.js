@@ -13,25 +13,6 @@ export async function getWhatsappModelo() {
     }
     return { mensagem: "", pdf: "" };
 }
-async function ensureConfigTable() {
-    await db()
-        .execute(`CREATE TABLE IF NOT EXISTS rsvp_config (
-        chave VARCHAR(120) NOT NULL PRIMARY KEY,
-        valor TEXT NULL,
-        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`)
-        .catch(() => undefined);
-}
-async function setConfig(chave, valor) {
-    await ensureConfigTable();
-    await db().execute("INSERT INTO rsvp_config (chave, valor) VALUES (?, ?) ON DUPLICATE KEY UPDATE valor = VALUES(valor)", [chave, valor]);
-}
-export async function setWhatsappMensagem(mensagem) {
-    await setConfig(CHAVE_MSG, String(mensagem || "").slice(0, 4000));
-}
-export async function setWhatsappPdf(filename) {
-    await setConfig(CHAVE_PDF, String(filename || ""));
-}
 async function ensureModelosTable() {
     await db()
         .execute(`CREATE TABLE IF NOT EXISTS whatsapp_modelos (

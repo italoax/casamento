@@ -51,58 +51,7 @@ export function validarTelefone(telefone) {
     const cleaned = telefone.replace(/\D/g, "");
     return cleaned.length >= 10 && cleaned.length <= 11;
 }
-export function validarCEP(cep) {
-    const cleaned = cep.replace(/\D/g, "");
-    return cleaned.length === 8;
-}
 export function validarNomeCompleto(nome) {
     const parts = nome.trim().split(/\s+/).filter(Boolean);
     return parts.length >= 2;
-}
-export function validarDataValidade(validade) {
-    const [month, year] = validade.split("/");
-    const monthNum = parseInt(month);
-    const yearNum = parseInt("20" + year);
-    if (!month || !year || monthNum < 1 || monthNum > 12)
-        return false;
-    const now = new Date();
-    const currentMonth = now.getMonth() + 1;
-    const currentYear = now.getFullYear();
-    return yearNum > currentYear || (yearNum === currentYear && monthNum >= currentMonth);
-}
-export function validarNumeroCartao(numero) {
-    const cleaned = numero.replace(/\D/g, "");
-    if (cleaned.length < 13 || cleaned.length > 19)
-        return false;
-    // Algoritmo de Luhn
-    let sum = 0;
-    let isEven = false;
-    for (let i = cleaned.length - 1; i >= 0; i--) {
-        let digit = parseInt(cleaned[i]);
-        if (isEven) {
-            digit *= 2;
-            if (digit > 9)
-                digit -= 9;
-        }
-        sum += digit;
-        isEven = !isEven;
-    }
-    return sum % 10 === 0;
-}
-export function validarCVV(cvv) {
-    const cleaned = cvv.replace(/\D/g, "");
-    return cleaned.length >= 3 && cleaned.length <= 4;
-}
-export function validarFormulario(dados, schema) {
-    const errors = [];
-    for (const [field, validator] of Object.entries(schema)) {
-        const result = validator(dados[field]);
-        if (typeof result === "string") {
-            errors.push({ field, message: result });
-        }
-        else if (result === false) {
-            errors.push({ field, message: `${field} é inválido` });
-        }
-    }
-    return errors;
 }

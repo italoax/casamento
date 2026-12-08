@@ -33,9 +33,3 @@ export const LISTAS = [
     { key: "emanuelle", label: "Emanuelle", slot: "2" },
     { key: "jandira", label: "Jandira", slot: "3" },
 ];
-export function listaPorChave(chave) {
-    return LISTAS.find((l) => l.key === String(chave || "").toLowerCase());
-}
-export function nomeNumero(slot) {
-    return LISTAS.find((l) => l.slot === slot)?.label || `Número ${slot}`;
-}

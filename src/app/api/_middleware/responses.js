@@ -29,24 +29,6 @@ export function validacaoErro(erros, options) {
         headers: options?.headers,
     });
 }
-export function naoEncontrado(recurso = "Recurso") {
-    return NextResponse.json({
-        sucesso: false,
-        erro: `${recurso} não encontrado`,
-        code: "NOT_FOUND",
-    }, {
-        status: 404,
-    });
-}
-export function naoPAutorizado() {
-    return NextResponse.json({
-        sucesso: false,
-        erro: "Não autorizado",
-        code: "UNAUTHORIZED",
-    }, {
-        status: 401,
-    });
-}
 export function proibido() {
     return NextResponse.json({
         sucesso: false,
@@ -54,23 +36,5 @@ export function proibido() {
         code: "FORBIDDEN",
     }, {
         status: 403,
-    });
-}
-export function metodoNaoPermitido() {
-    return NextResponse.json({
-        sucesso: false,
-        erro: "Método não permitido",
-        code: "METHOD_NOT_ALLOWED",
-    }, {
-        status: 405,
-    });
-}
-export function erroInterno(mensagem = "Erro interno do servidor") {
-    return NextResponse.json({
-        sucesso: false,
-        erro: mensagem,
-        code: "INTERNAL_ERROR",
-    }, {
-        status: 500,
     });
 }

@@ -1,4 +1,3 @@
-import { registrarLogSiteCliente } from "../core/logger.js";
 
 const siteConfig = window.siteConfig;
 
@@ -423,20 +422,13 @@ function iniciarRecados() {
       });
       const data = await lerJsonComFallback(resp);
       if (!data || !data.sucesso) {
-        registrarLogSiteCliente("recado", "erro", "Falha no envio de recado pelo cliente.", {
-          http_status: resp.status,
-          erro: data?.erro || "Resposta invalida"
-        });
         mostrarFeedback(data?.erro || "não foi possível enviar.", "erro");
       } else {
         mostrarFeedback("Recado enviado com sucesso! Ele aparecerá após aprovação.", "sucesso");
         form.reset();
         await carregarRecados();
       }
-    } catch (erro) {
-      registrarLogSiteCliente("recado", "erro", "Erro de conexao ao enviar recado.", {
-        erro: erro?.message || String(erro || "")
-      });
+    } catch {
       mostrarFeedback("Erro ao enviar recado. Tente novamente.", "erro");
     } finally {
       if (botao) {

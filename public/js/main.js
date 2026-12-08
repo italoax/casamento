@@ -10,7 +10,6 @@
  */
 
 // Imports de módulos core
-import { inicializarLoggerGlobal } from "./core/logger.js";
 import { iniciar } from "./core/init.js";
 import { fecharModalAtivoComEscape, bloquearScrollModal, liberarScrollModal } from "./core/modals.js";
 
@@ -27,22 +26,14 @@ import { limparCheckoutPersistido } from "./cart/checkout.js";
 // Imports de pagamento
 import { limparPixFormulario } from "./payment/pix.js";
 import { limparCartaoFormulario, traduzirErroMpCartao } from "./payment/cartao.js";
-import "./payment/logging.js";
 
 // Configuração global
 const siteConfig = window.siteConfig;
 
 // ============================================
-// INICIALIZAÇÃO GLOBAL
-// ============================================
-
-inicializarLoggerGlobal();
-
-// ============================================
 // ESTADO GLOBAL
 // ============================================
 
-const retornoPagamentoKey = "retornoModalPagamento";
 const formasPagamento = siteConfig.pagamento.formas || [];
 let opcaoPagamentoSelecionada = "pix"; // Seleção atual no modal
 

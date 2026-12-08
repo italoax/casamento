@@ -7,7 +7,7 @@
     "dev:https": "next dev --webpack --experimental-https",
     "build": "next build --webpack && node scripts/prepare-standalone.mjs",
     "start": "node server.js",
-    "test": "node --experimental-vm-modules --test scripts/*.test.mjs"
+    "test": "node --experimental-vm-modules --test tests/*.test.mjs"
   },
   "engines": {
     "node": ">=20.9"
