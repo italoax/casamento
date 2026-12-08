@@ -2,7 +2,8 @@ import { errorJson, json } from "@/lib/http";
 import { checkoutItems, clean, createAsaasCardCharge, createAsaasCustomer, extractIds, insertSale, logPayment, newRefs, normalizeStatus, releaseStock, reserveStockAtomic, settleStockForPayment, } from "@/lib/payment";
 import { getCartaoValor } from "@/lib/site/cartao-config";
 import { Security, SafeLog } from "@/lib/security";
-import { enviarCartaoRecusado, enviarComprovanteAprovado } from "@/lib/email/site-emails";
+import { db } from "@/lib/db";
+import { enviarAvisoAdminPresente, enviarCartaoRecusado, enviarComprovanteAprovado } from "@/lib/email/site-emails";
 export const runtime = "nodejs";
 function money(value) {
     return Math.round(value * 100) / 100;
@@ -111,7 +112,15 @@ export async function POST(request) {
             await settleStockForPayment(paymentId, "release").catch(() => undefined);
         }
         if (status === "approved") {
-            void enviarComprovanteAprovado({ email: customerData.email, nome: customerData.nome, itens: itemData.itens, total: valor });
+            // Marca o comprovante como enviado ANTES de enviar: o webhook PAYMENT_CONFIRMED
+            // do Asaas chega em seguida e, sem a flag, mandaria o comprovante de novo.
+            const [claim] = await db()
+                .execute("UPDATE vendas SET comprovante_enviado = 1 WHERE gateway_payment_id = ? AND COALESCE(comprovante_enviado, 0) = 0", [paymentId])
+                .catch(() => [null]);
+            if (claim && claim.affectedRows > 0) {
+                void enviarComprovanteAprovado({ email: customerData.email, nome: customerData.nome, itens: itemData.itens, total: valor });
+                void enviarAvisoAdminPresente({ email: customerData.email, nome: customerData.nome, itens: itemData.itens, total: valor, metodo: "cartao", status: "aprovado" });
+            }
         }
         else if (!["pending", "approved"].includes(status)) {
             void enviarCartaoRecusado({ email: customerData.email, nome: customerData.nome, motivo: String(payment.detail || payment.status || "Não autorizado"), itens: itemData.itens, total: valor });

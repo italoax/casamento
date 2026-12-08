@@ -286,7 +286,7 @@ export async function POST(request) {
         const qtd = Number(data.qtd || 0);
         const nomes = cleanText(data.nomes_confirmados, 2000);
         const email = cleanText(data.email, 160);
-        if (!id || qtd <= 0)
+        if (!id || !Number.isInteger(qtd) || qtd <= 0)
             return json({ erro: "ID inválido" }, { headers: corsHeaders });
         if (!(await verifyToken(token, id)))
             return json({ erro: "Validação expirada. Refaça a validação do telefone." }, { headers: corsHeaders });

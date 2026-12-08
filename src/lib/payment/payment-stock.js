@@ -23,8 +23,10 @@ export async function reserveStock(idsProdutos) {
 }
 /**
  * Reserva estoque de forma ATÔMICA e tudo-ou-nada.
- * Cada item só é reservado se ainda houver saldo (disponivel - vendida - reservada >= qtd),
+ * Cada item só é reservado se ainda houver saldo PAGO (disponivel - vendida >= qtd),
  * numa única instrução SQL — fechando a janela de corrida entre "checar" e "reservar".
+ * Reservas de Pix pendente não bloqueiam de propósito (ver checkoutItems): como é
+ * contribuição em dinheiro, repetições são permitidas.
  * Se algum item não couber, desfaz os já reservados e lança erro.
  */
 export async function reserveStockAtomic(idsProdutos) {

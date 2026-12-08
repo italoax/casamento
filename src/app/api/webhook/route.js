@@ -83,6 +83,16 @@ async function recordWebhookProcessed(key, paymentId, eventType, responseStatus,
         .execute("INSERT INTO webhook_idempotency (idempotency_key, gateway_payment_id, event_type, response_status, response_body) VALUES (?, ?, ?, ?, ?)", [key, paymentId, eventType, responseStatus, JSON.stringify(responseBody)])
         .catch(() => undefined);
 }
+/**
+ * Marca o comprovante como enviado de forma atômica.
+ * Retorna true só para quem virou a flag de 0 para 1 (e deve enviar o e-mail).
+ */
+async function claimComprovante(paymentId) {
+    const [res] = await db()
+        .execute("UPDATE vendas SET comprovante_enviado = 1 WHERE gateway_payment_id = ? AND COALESCE(comprovante_enviado, 0) = 0", [paymentId])
+        .catch(() => [null]);
+    return Boolean(res && res.affectedRows > 0);
+}
 export async function OPTIONS(request) {
     // Responde a CORS preflight
     const origin = request.headers.get("origin");
@@ -157,6 +167,11 @@ export async function POST(request) {
         // O estoque é liquidado dentro de updateSaleStatusByPayment (idempotente):
         // aprovado -> reserva vira venda; rejeitado/expirado -> devolve a reserva.
         const status = normalizeStatus(detail || event);
+        // Status antes deste evento: o aviso de cartão recusado só vale na transição
+        // pendente -> rejeitado (não em estorno/chargeback de um pagamento já aprovado).
+        const anterior = await queryOne("SELECT status FROM vendas WHERE gateway_payment_id = ? LIMIT 1", [paymentId]).catch(() => null);
+        const statusAnterior = String(anterior?.status || "").toLowerCase();
+        const saiuDePendente = ["", "pending", "in_process"].includes(statusAnterior);
         const sale = await updateSaleStatusByPayment(paymentId, status, detail);
         // 6. Log sem expor dados sensíveis
         await logPayment({
@@ -176,7 +191,13 @@ export async function POST(request) {
             const nome = String(sale.nome_comprador || "Convidado");
             const itens = String(sale.itens || "");
             const total = Number(sale.valor_total || 0);
-            if (status === "approved" && Number(sale.comprovante_enviado || 0) !== 1) {
+            // Claim atômico do envio (0 -> 1): evita comprovante duplicado quando dois
+            // eventos de aprovação (CONFIRMED/RECEIVED) chegam ao mesmo tempo, ou quando
+            // a rota de cartão já enviou o comprovante.
+            const podeEnviarComprovante = status === "approved" && Number(sale.comprovante_enviado || 0) !== 1
+                ? await claimComprovante(paymentId)
+                : false;
+            if (podeEnviarComprovante) {
                 void enviarComprovanteAprovado({ email, nome, itens, total });
                 void enviarAvisoAdminPresente({
                     email,
@@ -186,9 +207,8 @@ export async function POST(request) {
                     metodo: String(sale.payment_method || "asaas"),
                     status: "aprovado",
                 });
-                await db().execute("UPDATE vendas SET comprovante_enviado = 1 WHERE gateway_payment_id = ?", [paymentId]).catch(() => undefined);
             }
-            else if (!["approved", "pending"].includes(status) && String(sale.payment_method || "") === "cartao") {
+            else if (status === "rejected" && saiuDePendente && String(sale.payment_method || "") === "cartao") {
                 void enviarCartaoRecusado({ email, nome, motivo: detail, itens, total });
             }
         }
