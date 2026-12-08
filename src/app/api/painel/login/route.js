@@ -2,26 +2,10 @@ import * as bcrypt from "bcryptjs";
 import { queryOne } from "@/lib/db";
 import { verifyTotp } from "@/lib/auth/totp";
 import { errorJson, json } from "@/lib/http";
-import { criarPainelToken, PAINEL_COOKIE } from "@/lib/auth/painel-auth";
+import { criarPainelToken, PAINEL_COOKIE, parsePermissoes } from "@/lib/auth/painel-auth";
 import { Security } from "@/lib/security";
 import { registrarLogSeguranca } from "@/lib/security-log";
 export const runtime = "nodejs";
-/** Lê permissões do banco (JSON, CSV ou null) para um array. */
-function parsePermissoes(value) {
-    if (Array.isArray(value))
-        return value;
-    if (typeof value === "string" && value.trim()) {
-        try {
-            const parsed = JSON.parse(value);
-            if (Array.isArray(parsed))
-                return parsed;
-        }
-        catch {
-            return value.split(",").map((part) => part.trim()).filter(Boolean);
-        }
-    }
-    return undefined;
-}
 export async function POST(request) {
     try {
         const ip = Security.clientIp(request);

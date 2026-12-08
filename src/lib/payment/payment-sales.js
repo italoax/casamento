@@ -6,7 +6,7 @@ import { randomBytes } from "node:crypto";
 import { db, queryOne, queryRows } from "../db";
 import { encryptCPF, encryptEmail, encryptPhone, decryptEmail } from "../auth/encryption";
 import { normalizeStatus } from "./payment-utils";
-import { settleStockForPayment } from "./payment-stock";
+import { reapplyStockForPayment, reverseStockForPayment, settleStockForPayment } from "./payment-stock";
 import { enviarPixExpirado } from "../email/site-emails";
 import { atualizarAgendamentoPix } from "./pix-expiration";
 const SALE_COLUMNS = [
@@ -145,8 +145,15 @@ export async function updateSaleStatusByPayment(paymentId, status, statusDetail)
     // Liquida o estoque de forma idempotente sempre que o status muda para final.
     // Centralizar aqui garante que webhook E consulta de status (polling) tratem o estoque,
     // sem depender de sincronização manual.
+    const eraAprovado = String(anterior?.status || "").toLowerCase() === "approved";
     if (normalized === "approved") {
         await settleStockForPayment(paymentId, "convert").catch(() => undefined);
+        // Venda estornada que voltou a ser aprovada (chargeback revertido).
+        await reapplyStockForPayment(paymentId).catch(() => undefined);
+    }
+    else if (normalized === "rejected" && eraAprovado) {
+        // Estorno/chargeback de venda já paga: o presente volta para a lista.
+        await reverseStockForPayment(paymentId).catch(() => undefined);
     }
     else if (normalized === "rejected") {
         await settleStockForPayment(paymentId, "release").catch(() => undefined);

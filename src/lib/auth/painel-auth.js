@@ -17,6 +17,7 @@ import { cookies } from "next/headers";
 import { SignJWT, jwtVerify } from "jose";
 import { env } from "../env";
 import { registrarLogSeguranca } from "../security-log";
+import { queryOne } from "../db";
 export const PAINEL_COOKIE = "painel_session";
 /**
  * Mapeamento de roles para permissões
@@ -108,12 +109,42 @@ export async function validarPainelToken(token) {
         return null; // Token inválido ou expirado
     }
 }
+/** Lê permissões do banco (JSON, CSV ou null) para um array. */
+export function parsePermissoes(value) {
+    if (Array.isArray(value))
+        return value;
+    if (typeof value === "string" && value.trim()) {
+        try {
+            const parsed = JSON.parse(value);
+            if (Array.isArray(parsed))
+                return parsed;
+        }
+        catch {
+            return value.split(",").map((part) => part.trim()).filter(Boolean);
+        }
+    }
+    return undefined;
+}
 /**
- * Obtém a sessão do usuário atual a partir do cookie
+ * Obtém a sessão do usuário atual a partir do cookie.
+ *
+ * Além da assinatura do JWT, confere o usuário no banco a cada requisição:
+ * usuário excluído ou desativado perde o acesso na hora, e mudanças de papel
+ * ou permissões valem imediatamente (o token guarda só a identidade).
+ * Se o banco falhar, nega o acesso (falha fechada).
  */
 export async function getPainelSession() {
     const store = await cookies();
-    return validarPainelToken(store.get(PAINEL_COOKIE)?.value);
+    const session = await validarPainelToken(store.get(PAINEL_COOKIE)?.value);
+    if (!session)
+        return null;
+    const user = await queryOne("SELECT id, usuario, role, permissoes, ativo FROM usuarios WHERE id = ? LIMIT 1", [session.id]).catch(() => null);
+    if (!user || String(user.usuario) !== session.usuario)
+        return null;
+    if (user.ativo != null && Number(user.ativo) === 0)
+        return null;
+    const role = normalizeRole(user.role);
+    return { id: session.id, usuario: session.usuario, role, permissoes: normalizePermissions(role, parsePermissoes(user.permissoes)) };
 }
 /**
  * Middleware: Requer uma permissão específica

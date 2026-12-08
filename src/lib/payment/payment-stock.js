@@ -147,6 +147,50 @@ export async function settleStockForPayment(paymentId, outcome) {
         await settleStockForSale(Number(sale.id), outcome);
 }
 /**
+ * Estorno/chargeback de uma venda JÁ APROVADA: devolve a quantidade vendida ao
+ * estoque, para o presente voltar a ficar disponível na lista.
+ * stock_settled = 2 marca a venda como estornada (claim atômico 1 -> 2), então
+ * eventos repetidos do gateway não devolvem o estoque duas vezes.
+ */
+export async function reverseStockForPayment(paymentId) {
+    if (!paymentId)
+        return false;
+    await ensureStockSettledColumn();
+    const sale = await queryOne("SELECT id, ids_produtos FROM vendas WHERE gateway_payment_id = ? LIMIT 1", [paymentId]).catch(() => null);
+    if (!sale?.id)
+        return false;
+    const [res] = await db().execute("UPDATE vendas SET stock_settled = 2 WHERE id = ? AND stock_settled = 1", [sale.id]);
+    if (!res || res.affectedRows !== 1)
+        return false;
+    const counts = new Map();
+    parseIdsArray(sale.ids_produtos).forEach((id) => counts.set(id, (counts.get(id) || 0) + 1));
+    for (const [id, qtd] of counts) {
+        await db().execute("UPDATE presentes SET quantidade_vendida = GREATEST(COALESCE(quantidade_vendida, 0) - ?, 0) WHERE id = ?", [qtd, id]);
+    }
+    return true;
+}
+/**
+ * Pagamento estornado que voltou a ser aprovado (ex.: chargeback revertido):
+ * conta a venda de novo (claim atômico 2 -> 1).
+ */
+export async function reapplyStockForPayment(paymentId) {
+    if (!paymentId)
+        return false;
+    await ensureStockSettledColumn();
+    const sale = await queryOne("SELECT id, ids_produtos FROM vendas WHERE gateway_payment_id = ? LIMIT 1", [paymentId]).catch(() => null);
+    if (!sale?.id)
+        return false;
+    const [res] = await db().execute("UPDATE vendas SET stock_settled = 1 WHERE id = ? AND stock_settled = 2", [sale.id]);
+    if (!res || res.affectedRows !== 1)
+        return false;
+    const counts = new Map();
+    parseIdsArray(sale.ids_produtos).forEach((id) => counts.set(id, (counts.get(id) || 0) + 1));
+    for (const [id, qtd] of counts) {
+        await db().execute("UPDATE presentes SET quantidade_vendida = COALESCE(quantidade_vendida, 0) + ? WHERE id = ?", [qtd, id]);
+    }
+    return true;
+}
+/**
  * Libera reservas de Pix expirados/abandonados (sem webhook de cancelamento).
  * Pega vendas ainda pendentes, com validade vencida e estoque não liquidado,
  * devolve a reserva e marca como expiradas. Chamado de forma "preguiçosa"

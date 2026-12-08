@@ -183,7 +183,7 @@ test("integração expira cobranças antes de liberar estoque e não toca no ban
     assert.deepEqual(build.events, []);
 });
 
-async function salesFixture({ failInsert = false, paymentMethod = "pix" } = {}) {
+async function salesFixture({ failInsert = false, paymentMethod = "pix", statusAnterior = "pending" } = {}) {
     const events = [];
     const context = vm.createContext({});
     const values = {
@@ -195,12 +195,16 @@ async function salesFixture({ failInsert = false, paymentMethod = "pix" } = {}) 
                     events.push("salva");
                 }
             } }),
-            async queryOne() { return { id: 1, payment_method: paymentMethod, status: "pending" }; },
+            async queryOne() { return { id: 1, payment_method: paymentMethod, status: statusAnterior }; },
             queryRows() {},
         },
         "../auth/encryption": { encryptCPF() {}, encryptEmail() {}, encryptPhone() {}, decryptEmail() {} },
-        "./payment-utils": { normalizeStatus: value => value === "RECEIVED" ? "approved" : "pending" },
-        "./payment-stock": { async settleStockForPayment() { events.push("liquida"); } },
+        "./payment-utils": { normalizeStatus: value => value === "RECEIVED" ? "approved" : value === "REFUNDED" ? "rejected" : "pending" },
+        "./payment-stock": {
+            async settleStockForPayment() { events.push("liquida"); },
+            async reverseStockForPayment() { events.push("estorna"); },
+            async reapplyStockForPayment() {},
+        },
         "../email/site-emails": { enviarPixExpirado() {} },
         "./pix-expiration": { atualizarAgendamentoPix() { events.push("reagenda"); } },
     };
@@ -231,4 +235,13 @@ test("confirmação de Pix liquida estoque antes de atualizar o timer; cartão n
     const card = await salesFixture({ paymentMethod: "cartao" });
     await card.mod.updateSaleStatusByPayment("pay_test", "RECEIVED", "RECEIVED");
     assert.deepEqual(card.events, ["liquida"]);
+});
+
+test("estorno de venda aprovada devolve o estoque; recusa de venda pendente só libera a reserva", async () => {
+    const estorno = await salesFixture({ paymentMethod: "cartao", statusAnterior: "approved" });
+    await estorno.mod.updateSaleStatusByPayment("pay_test", "REFUNDED", "REFUNDED");
+    assert.deepEqual(estorno.events, ["estorna"]);
+    const recusa = await salesFixture({ paymentMethod: "cartao", statusAnterior: "pending" });
+    await recusa.mod.updateSaleStatusByPayment("pay_test", "REFUNDED", "REFUNDED");
+    assert.deepEqual(recusa.events, ["liquida"]);
 });
