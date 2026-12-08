@@ -11,7 +11,7 @@
  *
  * Um job ativo por vez (a sessão de WhatsApp é única).
  */
-import { execute, queryOne, queryRows } from "@/lib/db";
+import { db, execute, queryOne, queryRows } from "@/lib/db";
 import { SafeLog } from "@/lib/security";
 import { aplicarVariaveis } from "@/app/painel/utils/whatsapp-helpers";
 import { convitePublicUrl, enviarDocumento, enviarTexto, obterStatus } from "@/lib/whatsapp/whatsapp";
@@ -185,20 +185,36 @@ export function iniciarWorkerFila() {
     if (estado.iniciado || process.env.NEXT_PHASE === "phase-production-build")
         return;
     estado.iniciado = true;
-    // Recupera itens órfãos (travados em "enviando" por um restart) e começa.
-    void recuperarItensOrfaos().finally(() => agendar(1500));
+    agendar(1500);
+}
+/**
+ * Trava GLOBAL no MySQL: a hospedagem pode rodar mais de um processo do Next,
+ * e cada um inicia este worker. Só quem tiver a trava envia, então o intervalo
+ * entre mensagens vale para o site todo (não por processo) e nenhum processo
+ * mexe em itens que outro está enviando. Retorna null se outro processo a tem.
+ */
+async function comTravaGlobal(fn) {
+    const connection = await db().getConnection();
+    let travado = false;
+    try {
+        const [rows] = await connection.query("SELECT GET_LOCK('casamento-whatsapp-worker', 0) AS adquirido");
+        travado = Number(rows?.[0]?.adquirido) === 1;
+        if (!travado)
+            return null;
+        return await fn();
+    }
+    finally {
+        if (travado)
+            await connection.query("SELECT RELEASE_LOCK('casamento-whatsapp-worker')").catch(() => undefined);
+        connection.release();
+    }
 }
 async function recuperarItensOrfaos() {
-    try {
-        await ensureTabelas();
-        // Itens travados em "enviando" (o processo reiniciou no meio de um envio):
-        // NÃO reenviar — podem já ter sido entregues. Reenviar geraria DUPLICADO.
-        // Marca como falha p/ revisão manual; o usuário reenvia só os que não chegaram.
-        await exec("UPDATE whatsapp_fila SET status='falha', erro=? WHERE status='enviando'", ["Interrompido durante o envio, verifique se chegou (não reenviado para evitar duplicado)."]);
-    }
-    catch (error) {
-        SafeLog.error("whatsapp-queue recuperarItensOrfaos", error);
-    }
+    // Só roda com a trava global: nenhum processo está enviando agora, então todo
+    // item em "enviando" é órfão (o processo reiniciou no meio de um envio).
+    // NÃO reenviar — pode já ter sido entregue. Reenviar geraria DUPLICADO.
+    // Marca como falha p/ revisão manual; o usuário reenvia só os que não chegaram.
+    await exec("UPDATE whatsapp_fila SET status='falha', erro=? WHERE status='enviando'", ["Interrompido durante o envio, verifique se chegou (não reenviado para evitar duplicado)."]);
 }
 async function tick() {
     if (estado.ocupado) return;
@@ -220,9 +236,19 @@ async function tick() {
 /** Processa um passo. Retorna em quantos ms reavaliar. */
 async function processar() {
     await ensureTabelas();
-    const job = await queryOne("SELECT * FROM whatsapp_jobs WHERE status='processando' ORDER BY id ASC LIMIT 1");
-    if (!job)
+    const ativo = await queryOne("SELECT id FROM whatsapp_jobs WHERE status='processando' ORDER BY id ASC LIMIT 1");
+    if (!ativo)
         return TICK_SEM_JOB_MS;
+    const resultado = await comTravaGlobal(processarComTrava);
+    // Outro processo está com a fila: tenta de novo em breve.
+    return resultado ?? 2000;
+}
+async function processarComTrava() {
+    await recuperarItensOrfaos();
+    // segundos_desde_envio é calculado pelo MySQL (mesmo relógio para todos os processos).
+    const job = await queryOne("SELECT *, TIMESTAMPDIFF(SECOND, ultimo_envio_em, NOW()) AS segundos_desde_envio FROM whatsapp_jobs WHERE status='processando' ORDER BY id ASC LIMIT 1");
+    if (!job)
+        return TICK_OCIOSO_MS;
     const pend = await queryOne("SELECT id FROM whatsapp_fila WHERE job_id=? AND status='pendente' ORDER BY id ASC LIMIT 1", [job.id]);
     if (!pend) {
         // Só conclui quando NÃO há item sendo enviado e todos os itens já foram
@@ -259,10 +285,14 @@ async function processar() {
         await pausarJob(job.id, "WhatsApp desconectado. Reconecte o aparelho e clique em Retomar.");
         return TICK_OCIOSO_MS;
     }
-    // Respeita o intervalo entre envios.
+    // Respeita o intervalo entre envios: o deste processo (com jitter) e o do
+    // último envio gravado no banco (vale também para envios de outro processo).
     const agora = Date.now();
     if (estado.proximoEnvioMs > agora)
         return Math.min(estado.proximoEnvioMs - agora, 5000);
+    const desdeUltimo = job.segundos_desde_envio == null ? null : Number(job.segundos_desde_envio);
+    if (job.intervalo > 0 && desdeUltimo != null && desdeUltimo >= 0 && desdeUltimo < job.intervalo)
+        return Math.min((job.intervalo - desdeUltimo) * 1000 + jitter(), 5000);
     // Reivindica o item de forma atômica (protege contra concorrência).
     const claim = await exec("UPDATE whatsapp_fila SET status='enviando' WHERE id=? AND status='pendente'", [pend.id]);
     if (claim.affectedRows !== 1)

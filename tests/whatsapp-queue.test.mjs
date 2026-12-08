@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
-async function fixture({ build = false, block = false } = {}) {
+async function fixture({ build = false, block = false, lockLivre = true, segundosDesdeEnvio = null } = {}) {
     const timers = new Map();
     const errors = [];
     let serial = 0, calls = 0, sends = 0, release;
@@ -16,6 +16,14 @@ async function fixture({ build = false, block = false } = {}) {
     });
     const dependencies = {
         "@/lib/db": {
+            db: () => ({
+                async getConnection() {
+                    return {
+                        async query(sql) { return sql.includes("GET_LOCK") ? [[{ adquirido: lockLivre ? 1 : 0 }]] : [[]]; },
+                        release() {},
+                    };
+                },
+            }),
             async execute(sql, params) {
                 calls++;
                 if (sql.includes("SET status='enviando' WHERE id=?")) items.find(i => i.id === params[0]).status = "enviando";
@@ -26,7 +34,7 @@ async function fixture({ build = false, block = false } = {}) {
                 calls++;
                 if (sql.includes("FROM whatsapp_jobs WHERE status='processando'")) {
                     if (block) return blocked;
-                    return { id: 1, slot: "1", intervalo: 8, mensagem: "Olá" };
+                    return { id: 1, slot: "1", intervalo: 8, mensagem: "Olá", segundos_desde_envio: segundosDesdeEnvio };
                 }
                 if (sql.includes("status='pendente'")) return items.find(i => i.status === "pendente");
                 if (sql.includes("WHERE id=?")) return items.find(i => i.id === params[0]);
@@ -88,4 +96,21 @@ test("build não inicia timers nem recupera itens da fila real", async () => {
     f.second.iniciarWorkerFila();
     assert.equal(f.calls(), 0);
     assert.equal(f.timers.size, 0);
+});
+
+test("outro processo com a trava global: este não envia nem mexe na fila", async () => {
+    const f = await fixture({ lockLivre: false });
+    await f.first.testTick();
+    assert.equal(f.sends(), 0);
+    assert.equal([...f.timers.values()][0].ms, 2000);
+    assert.deepEqual(f.errors, []);
+});
+
+test("intervalo do banco vale para envios feitos por outro processo", async () => {
+    const recente = await fixture({ segundosDesdeEnvio: 3 });
+    await recente.first.testTick();
+    assert.equal(recente.sends(), 0);
+    const antigo = await fixture({ segundosDesdeEnvio: 30 });
+    await antigo.first.testTick();
+    assert.equal(antigo.sends(), 1);
 });
